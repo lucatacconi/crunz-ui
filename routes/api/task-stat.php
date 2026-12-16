@@ -21,6 +21,7 @@ foreach (glob(__DIR__ . '/../classes/*.php') as $filename){
 
 use Lorisleiva\CronTranslator\CronTranslator;
 use Symfony\Component\Yaml\Yaml;
+use CrunzUI\Tools\RequireUserType;
 
 $app->group('/task-stat', function (RouteCollectorProxy $group) {
 
@@ -1042,5 +1043,5 @@ $app->group('/task-stat', function (RouteCollectorProxy $group) {
         return $response->withStatus(200)
                         ->withHeader("Content-Type", "application/json");
 
-    });
+    })->add(new RequireUserType(['admin']));
 });

@@ -9,6 +9,7 @@ use Firebase\JWT\JWT;
 use Tuupola\Base62;
 
 use Symfony\Component\Yaml\Yaml;
+use CrunzUI\Tools\RequireUserType;
 
 $app->group('/environment', function (RouteCollectorProxy $group) {
 
@@ -45,7 +46,7 @@ $app->group('/environment', function (RouteCollectorProxy $group) {
         $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         return $response->withStatus(200)
                         ->withHeader("Content-Type", "application/json");
-    });
+    })->add(new RequireUserType(['admin']));
 
     $group->get('/crunz-config', function (Request $request, Response $response, array $args) {
 
@@ -74,6 +75,11 @@ $app->group('/environment', function (RouteCollectorProxy $group) {
         }
 
         $data = $crunz_config;
+
+        //Only admin users can read the full configuration (it may contain the SMTP password)
+        if(!RequireUserType::matches($request, ['admin'])){
+            $data = array_intersect_key($crunz_config, ["suffix" => true]);
+        }
 
         $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         return $response->withStatus(200)
@@ -127,7 +133,7 @@ $app->group('/environment', function (RouteCollectorProxy $group) {
         $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         return $response->withStatus(200)
                         ->withHeader("Content-Type", "application/json");
-    });
+    })->add(new RequireUserType(['admin']));
 
     $group->get('/users-config', function (Request $request, Response $response, array $args) {
 
@@ -158,7 +164,7 @@ $app->group('/environment', function (RouteCollectorProxy $group) {
         $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         return $response->withStatus(200)
                         ->withHeader("Content-Type", "application/json");
-    });
+    })->add(new RequireUserType(['admin']));
 
     $group->post('/users-config', function (Request $request, Response $response, array $args) {
 
@@ -209,7 +215,7 @@ $app->group('/environment', function (RouteCollectorProxy $group) {
         $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         return $response->withStatus(200)
                         ->withHeader("Content-Type", "application/json");
-    });
+    })->add(new RequireUserType(['admin']));
 
     $group->get('/check', function (Request $request, Response $response, array $args) use($forced_task_path) {
 

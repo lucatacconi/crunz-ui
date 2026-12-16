@@ -121,6 +121,8 @@ $errorMiddleware = $app->addErrorMiddleware(true, true, true);
 $errorMiddleware->setDefaultErrorHandler($customErrorHandler);
 
 
+require_once __DIR__ . "/classes/RequireUserType.php";
+
 $route_path = "./api";
 
 $directoryIterator = new \RecursiveDirectoryIterator($route_path);
