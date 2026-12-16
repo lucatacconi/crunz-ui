@@ -60,7 +60,7 @@ By default crunz.ui.sh batch will search for standard log folder ./var/logs insi
 
 if you want to configure a custom log directory first indicate the location of the custom log folder inside the .env file:
 ```
-JWT_SECRET = "234sjdflajsfajsfagwq1239fwqeff7sdf32ghdsf67048qo4"
+JWT_SECRET = "[YOUR_RANDOM_SECRET_MIN_32_CHARS]"
 
 SESSION_DURATION = "2 hours"
 

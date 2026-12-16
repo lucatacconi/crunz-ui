@@ -1,6 +1,6 @@
 {
     "name": "lucatacconi/crunz-ui",
-    "description": "User interface for lavary/crunz. Integrate Crunz library and funtions: Tabular, monthly or weekly interface to view the scheduled and executed tasks. Quick display of the execution result of the tasks that have been executed (Indicator icons easily show the result). Upload, download, edit or delete tasks. Forced run of the task, even outside the scheduled time with eventual display of the log once the execution is completed. It can be used with integrated Crunz or with a version of Crunz already installed on the system",
+    "description": "User interface for crunzphp/crunz. Integrate Crunz library and functions: Tabular, monthly or weekly interface to view the scheduled and executed tasks. Quick display of the execution result of the tasks that have been executed (Indicator icons easily show the result). Upload, download, edit or delete tasks. Forced run of the task, even outside the scheduled time with eventual display of the log once the execution is completed. It can be used with integrated Crunz or with a version of Crunz already installed on the system",
     "type": "project",
     "keywords": [
         "Slim4", "Api", "JWT", "Vue", "Vuetify", "Router", "Http-vue-loader", "Protected area", "Login system", "Menu tool", "Crunz" , "Crontab"
@@ -25,30 +25,26 @@
     ],
 
     "require": {
+        "php": ">=8.3",
         "slim/slim": "^4",
         "slim/psr7": "^1",
-        "nyholm/psr7": "^1",
-        "nyholm/psr7-server": "^1",
-        "guzzlehttp/guzzle": "^7",
-        "laminas/laminas-diactoros": "^2",
-        "php-di/php-di": "^6",
+        "php-di/php-di": "^7.1",
 
-        "monolog/monolog": "^2",
         "tuupola/base62": "^2",
-        "tuupola/slim-basic-auth": "^3",
+        "jimtools/basic-auth": "^1.1",
         "vlucas/phpdotenv": "^5",
         "twig/twig": "^3",
 
-        "crunzphp/crunz": ">=3.6.0 ^3",
-        "lorisleiva/cron-translator": "^0",
-        "dragonmantank/cron-expression": "^3.1",
+        "crunzphp/crunz": "^3.9",
+        "symfony/yaml": "^7.4 || ^8.0",
+        "symfony/mailer": "^7.4 || ^8.0",
+        "lorisleiva/cron-translator": "^0.5",
+        "dragonmantank/cron-expression": "^3.4",
 
-        "jimtools/jwt-auth": "^1.0",
-        "firebase/php-jwt": "^6.10"
+        "jimtools/jwt-auth": "^1.2",
+        "firebase/php-jwt": "^7.0"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3"
-    },
-    "minimum-stability": "beta",
-    "prefer-stable": true
+    }
 }

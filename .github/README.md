@@ -107,9 +107,11 @@ It is possible to access the demo area from the following link:
 
 * Linux OS and Bash shell
 * Service ntp enabled
-* Apache with rewrite.load module enabled or Nginx and PHP 8.0 or newer,
+* Apache with rewrite.load module enabled or Nginx and PHP 8.3 or newer,
 * Composer
 * Sudo capabilities
+
+> :warning: **Keep PHP up to date. Use at least PHP 8.3.37, 8.4.28 or 8.5.13, which fix critical remote code execution vulnerabilities (PHP2Shell, phpAfterShell). If you use your distribution's PHP packages, the version number may be lower: make sure all security updates are installed.**
 
 <br />
 
@@ -118,6 +120,13 @@ It is possible to access the demo area from the following link:
 > :warning: **Crunz and Crunz-ui need that the operator has the permissions to set up crontab entry to schedule the regular execution of the task management process. Crontab entry owner must be carefully selected: using high permissions level user (ex root) could allow tasks to access sensitive files or perform malicious operations on the entire server file system.**
 
 > :warning: **It is very important to change as soon as possible the default password of the Crunz-ui admin user. Leaving the default password could allow malicious users to access the Crunz-ui task manager and load dangerous tasks with the capability to access sensitive files or perform malicious operations on the entire server file system.**
+
+> :warning: **It is very important to change the default JWT_SECRET in the .env file before using Crunz-ui. The default value is public: anyone who knows it can forge a valid access token and take full control of the application. Use a random string of at least 32 characters (with shorter values the login will fail).**
+
+To generate a random value:
+```
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+```
 
 > :warning: **It is important to keep system clock synchronized. In the case of an unsynchronized clock, there could be misalignments in the execution of the tasks or the management of the user sessions.**
 
