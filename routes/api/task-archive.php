@@ -21,6 +21,7 @@ foreach (glob(__DIR__ . '/../classes/*.php') as $filename){
 
 use Lorisleiva\CronTranslator\CronTranslator;
 use Symfony\Component\Yaml\Yaml;
+use CrunzUI\Tools\CrunzUITools;
 
 $app->group('/task-archive', function (RouteCollectorProxy $group) {
 
@@ -435,18 +436,11 @@ $app->group('/task-archive', function (RouteCollectorProxy $group) {
         if(empty($params["TASK_PATH"])) throw new Exception("ERROR - No task file to archive submitted");
 
         //File compliance check
-        $path_check = str_replace(".php", '', $params["TASK_PATH"]);
+        $file_to_archive = CrunzUITools::tasksAbsolutePath($base_tasks_path, $params["TASK_PATH"]);
 
-        if(
-            strpos($path_check, '.') !== false ||
-            substr($params["TASK_PATH"], - strlen($TASK_SUFFIX)) != $TASK_SUFFIX ||
-            strpos($path_check, $TASKS_DIR === false)
-        ){
-            throw new Exception("ERROR - Task path out of range");
-        }
+        if(!CrunzUITools::hasTaskSuffix($file_to_archive, [$TASK_SUFFIX])) throw new Exception("ERROR - Wrong task file name");
 
         $data["path"] = $params["TASK_PATH"];
-        $file_to_archive = $base_tasks_path."/".ltrim($params["TASK_PATH"],"/");
 
         try {
 
@@ -454,12 +448,12 @@ $app->group('/task-archive', function (RouteCollectorProxy $group) {
 
             if(!is_writable($file_to_archive)) throw new Exception('ERROR - File not writable');
 
-            $out = copy($file_to_archive, str_replace(".php", ".arch", $file_to_archive));
-            if(!$out){
-                throw new Exception('ERROR - Archive error');
-            }
+            $destination_file = substr($file_to_archive, 0, - strlen(".php")).".arch";
 
-            unlink($file_to_archive);
+            //The name of an archived task can be reused: the old version must not be overwritten
+            if(file_exists($destination_file)) throw new Exception("ERROR - An archived task with the same name already exists. Rename the task before archiving it");
+
+            CrunzUITools::moveFile($file_to_archive, $destination_file);
 
             $data["result"] = true;
             $data["result_msg"] = '';
@@ -526,18 +520,11 @@ $app->group('/task-archive', function (RouteCollectorProxy $group) {
         if(empty($params["ARCH_PATH"])) throw new Exception("ERROR - No task file to archive submitted");
 
         //File compliance check
-        $path_check = str_replace(".arch", '', $params["TASK_PATH"]);
+        $file_to_archive = CrunzUITools::tasksAbsolutePath($base_tasks_path, $params["ARCH_PATH"]);
 
-        if(
-            strpos($path_check, '.') !== false ||
-            substr($params["ARCH_PATH"], - strlen($TASK_SUFFIX)) != $TASK_SUFFIX ||
-            strpos($path_check, $TASKS_DIR === false)
-        ){
-            throw new Exception("ERROR - Task path out of range");
-        }
+        if(!CrunzUITools::hasTaskSuffix($file_to_archive, [$TASK_SUFFIX])) throw new Exception("ERROR - Wrong task file name");
 
         $data["path"] = $params["ARCH_PATH"];
-        $file_to_archive = $base_tasks_path."/".ltrim($params["ARCH_PATH"],"/");
 
         try {
 
@@ -545,12 +532,12 @@ $app->group('/task-archive', function (RouteCollectorProxy $group) {
 
             if(!is_writable($file_to_archive)) throw new Exception('ERROR - File not writable');
 
-            $out = copy($file_to_archive, str_replace(".arch", ".php", $file_to_archive));
-            if(!$out){
-                throw new Exception('ERROR - De-archive error');
-            }
+            $destination_file = substr($file_to_archive, 0, - strlen(".arch")).".php";
 
-            unlink($file_to_archive);
+            //The name of an archived task can be reused: the active task must not be overwritten
+            if(file_exists($destination_file)) throw new Exception("ERROR - An active task with the same name already exists. Rename the active task before restoring the archived one");
+
+            CrunzUITools::moveFile($file_to_archive, $destination_file);
 
             $data["result"] = true;
             $data["result_msg"] = '';

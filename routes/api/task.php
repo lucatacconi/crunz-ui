@@ -2766,11 +2766,7 @@ $app->group('/task', function (RouteCollectorProxy $group) {
         //Check destination
         if( empty($params["TASKS_DESTINATION_PATH"]) ) throw new Exception("ERROR - No task path destination submitted");
 
-        if(trim($params["TASKS_DESTINATION_PATH"],"/") == ""){
-            $destination_path = $base_tasks_path;
-        }else{
-            $destination_path = $base_tasks_path . "/".trim($params["TASKS_DESTINATION_PATH"],"/");
-        }
+        $destination_path = CrunzUITools::tasksAbsolutePath($base_tasks_path, $params["TASKS_DESTINATION_PATH"]);
 
         if(!is_dir($destination_path)) throw new Exception('ERROR - Destination path not exist');
         if(!is_writable($destination_path)) throw new Exception('ERROR - File not writable');
@@ -2865,12 +2861,29 @@ $app->group('/task', function (RouteCollectorProxy $group) {
 
 
         //if I arrived here it means that there were no errors in the analysis of the files
-        foreach($_FILES as $file_key => $file_data){
+        //All the files are copied in temporary files, the tasks are replaced only if all the copies are complete
+        CrunzUITools::checkDiskSpace($destination_path, array_sum(array_column($_FILES, "size")));
 
-            $file_name = $file_data["name"];
+        $aTEMP = [];
 
-            if(!move_uploaded_file($file_data["tmp_name"], $destination_path."/".$file_data["name"])){
-                throw new Exception("ERROR - Error uploading task file ($file_name)");
+        try {
+            foreach($_FILES as $file_key => $file_data){
+
+                $file_name = $file_data["name"];
+                $temp_path = CrunzUITools::tempPath($destination_path."/".$file_name);
+                $aTEMP[$temp_path] = $destination_path."/".$file_name;
+
+                if(!@move_uploaded_file($file_data["tmp_name"], $temp_path) || filesize($temp_path) !== $file_data["size"]){
+                    throw new Exception("ERROR - Error uploading task file ($file_name). No task has been modified. Check the free disk space");
+                }
+            }
+
+            foreach($aTEMP as $temp_path => $task_file_path){
+                CrunzUITools::commitFile($temp_path, $task_file_path);
+            }
+        } finally {
+            foreach($aTEMP as $temp_path => $task_file_path){
+                if(file_exists($temp_path)) unlink($temp_path);
             }
         }
 
@@ -2932,17 +2945,16 @@ $app->group('/task', function (RouteCollectorProxy $group) {
 
         if( empty($params["TASKS_SOURCE_FILE"]) ) throw new Exception("ERROR - No source file submitted");
 
-        $source_task_file_path = $base_tasks_path . "/".trim($params["TASKS_SOURCE_FILE"],"/");
+        $source_task_file_path = CrunzUITools::tasksAbsolutePath($base_tasks_path, $params["TASKS_SOURCE_FILE"]);
+
+        if(!CrunzUITools::hasTaskSuffix($source_task_file_path, [$TASK_SUFFIX])) throw new Exception("ERROR - Source file is not a task file");
+        if(!is_file($source_task_file_path)) throw new Exception("ERROR - Source file not exist");
 
 
         //Check destination
         if( empty($params["TASKS_DESTINATION_PATH"]) ) throw new Exception("ERROR - No task path destination submitted");
 
-        if(trim($params["TASKS_DESTINATION_PATH"],"/") == ""){
-            $destination_path = $base_tasks_path;
-        }else{
-            $destination_path = $base_tasks_path . "/".trim($params["TASKS_DESTINATION_PATH"],"/");
-        }
+        $destination_path = CrunzUITools::tasksAbsolutePath($base_tasks_path, $params["TASKS_DESTINATION_PATH"]);
 
         if(!is_dir($destination_path)) throw new Exception('ERROR - Destination path not exist');
         if(!is_writable($destination_path)) throw new Exception('ERROR - File not writable');
@@ -2951,12 +2963,14 @@ $app->group('/task', function (RouteCollectorProxy $group) {
         if( empty($params["NEW_TASK_FILENAME"]) ) throw new Exception("ERROR - No task filename submitted");
 
         $new_filename = $params["NEW_TASK_FILENAME"];
+
+        if(preg_match('/[^a-zA-Z0-9\._-]/', $new_filename) || !CrunzUITools::hasTaskSuffix($new_filename, [$TASK_SUFFIX])){
+            throw new Exception("ERROR - Wrong task file name. Only a-z, A-Z, 0-9, -, _, . characters allowed and '".$TASK_SUFFIX."' at the end of filename");
+        }
+
         if (file_exists($destination_path."/".$new_filename)) throw new Exception("ERROR - Same task file in the same position found. Can't overwrite ($new_filename)");
 
-        $mv_outcome = rename ($source_task_file_path, $destination_path."/".$new_filename);
-        if(!$mv_outcome){
-            throw new Exception("ERROR - Error moving/renaming task file");
-        }
+        CrunzUITools::moveFile($source_task_file_path, $destination_path."/".$new_filename);
 
         $data["result"] = true;
         $data["result_msg"] = '';
