@@ -1,46 +1,35 @@
-FROM php:7.4-apache
-MAINTAINER monolite.net
+FROM php:8.3-apache
+LABEL maintainer="monolite.net"
 
-ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-
-#Apt-get library cache update.
-RUN apt-get update
-
-
-#Ntp install. Ntp necessary to keep the server time updated automatically
 #
 # ATTENTION, replace the indicated time zone with the correct one
 #
-RUN apt-get install -y ntp
 ARG TIMEZONE=Europe/Rome
-RUN echo "TIMEZONE selected: $TIMEZONE"
-RUN ln -snf /usr/share/zoneinfo/$TIMEZONE /etc/localtime && echo $TIMEZONE > /etc/timezone
-
-RUN service ntp restart
+ARG VERSION=""
 
 
-#Apache module, php extensions and compsoer installation
-RUN apt-get install -y zip unzip libzip-dev
-RUN docker-php-ext-install zip
+#System packages and php extensions installation
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends cron tzdata unzip libzip-dev \
+    && docker-php-ext-install zip \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN a2enmod rewrite
 
 
-
-RUN php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
-RUN php composer-setup.php --install-dir=/usr/local/bin --filename=composer
-RUN php -r "unlink('composer-setup.php');"
-
-
-#PHP.ini timezone configuration
-RUN cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini
-ARG TIMEZONE=Europe/Rome
-RUN sed -i -r "s|;date.timezone =|date.timezone = ${TIMEZONE}|g" /usr/local/etc/php/php.ini
+#Timezone configuration. The clock is that of the host, that must be synchronized
+RUN echo "TIMEZONE selected: $TIMEZONE" \
+    && ln -snf /usr/share/zoneinfo/$TIMEZONE /etc/localtime && echo $TIMEZONE > /etc/timezone \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && echo "date.timezone = $TIMEZONE" > "$PHP_INI_DIR/conf.d/timezone.ini"
 
 
-RUN cd /var/www/html/
-ARG VERSION=""
-RUN composer create-project lucatacconi/crunz-ui$VERSION
+#Crunz-ui installation
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+
+WORKDIR /var/www/html
+RUN composer create-project --no-dev --no-interaction lucatacconi/crunz-ui$VERSION crunz-ui
+
 
 #Crunz configuration installation
 #
@@ -50,36 +39,27 @@ COPY crunz.yml /var/www/html/crunz-ui/
 RUN chmod +x /var/www/html/crunz-ui/crunz-ui.sh
 
 
+#Random secret for the access tokens. The default one is public
+RUN SECRET=$(php -r "echo bin2hex(random_bytes(32));") \
+    && sed -i "s|^JWT_SECRET *=.*|JWT_SECRET = \"$SECRET\"|" /var/www/html/crunz-ui/.env \
+    && grep -q "$SECRET" /var/www/html/crunz-ui/.env
+
+
 #Crunz-ui directory owner configuration
 RUN chown -R www-data:www-data /var/www/html/crunz-ui
 
 
-
-#Crontab installation and configuration for running crunz-ui task manager
-RUN apt-get install -y cron
-
-RUN echo '* * * * * export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" && cd /var/www/html/crunz-ui && ./crunz-ui.sh\n' >> /etc/cron.d/cronlst
-RUN echo '# Empty line\n' >> /etc/cron.d/cronlst
-
-RUN chmod 0644 /etc/cron.d/cronlst
-
-# # Apply cron job
-RUN crontab /etc/cron.d/cronlst
+#Crontab configuration for running crunz-ui task manager. Tasks are executed by www-data, not by root
+RUN printf 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n* * * * * cd /var/www/html/crunz-ui && ./crunz-ui.sh\n' | crontab -u www-data -
 
 
 #Apache Crunz-ui directory configuration
-RUN echo 'Alias "/crunz-ui" "/var/www/html/crunz-ui"\n' >> /etc/apache2/conf-available/crunz-ui.conf
-RUN echo '<Directory /var/www/html/crunz-ui>\n' >> /etc/apache2/conf-available/crunz-ui.conf
-RUN echo '      Options Indexes\n' >> /etc/apache2/conf-available/crunz-ui.conf
-RUN echo '      AllowOverride All\n' >> /etc/apache2/conf-available/crunz-ui.conf
-RUN echo '      Require all granted\n' >> /etc/apache2/conf-available/crunz-ui.conf
-RUN echo '</Directory>' >> /etc/apache2/conf-available/crunz-ui.conf
-
-RUN ln -s /etc/apache2/conf-available/crunz-ui.conf /etc/apache2/conf-enabled
+RUN printf 'Alias "/crunz-ui" "/var/www/html/crunz-ui"\n<Directory /var/www/html/crunz-ui>\n    Options Indexes\n    AllowOverride All\n    Require all granted\n</Directory>\n' > /etc/apache2/conf-available/crunz-ui.conf \
+    && a2enconf crunz-ui
 
 
-#Apache and cron start
-CMD service apache2 restart && cron -f
+#Cron and Apache start
+CMD ["sh", "-c", "cron && exec apache2-foreground"]
 
 
 #Exposure of the port selected for the web service
