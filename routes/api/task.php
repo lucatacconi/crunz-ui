@@ -21,6 +21,7 @@ foreach (glob(__DIR__ . '/../classes/*.php') as $filename){
 
 use Lorisleiva\CronTranslator\CronTranslator;
 use Symfony\Component\Yaml\Yaml;
+use CrunzUI\Tools\CrunzUITools;
 
 
 $app->group('/task', function (RouteCollectorProxy $group) {
@@ -2387,30 +2388,19 @@ $app->group('/task', function (RouteCollectorProxy $group) {
             throw new Exception("ERROR - Task file name contains not allowed characters (Only a-z, A-Z, 0-9, -, _, ., / characters allowed)");
         }
 
-        if(trim($params["TASK_FILE_PATH"],"/") == ""){
-            $task_file_path = $base_tasks_path;
-        }else{
-            $task_file_path = $base_tasks_path . "/".trim($params["TASK_FILE_PATH"],"/");
+        $task_file_path = CrunzUITools::tasksAbsolutePath($base_tasks_path, $params["TASK_FILE_PATH"]);
+
+        if(!CrunzUITools::hasTaskSuffix($task_file_path, [$TASK_SUFFIX, $TASK_SUFFIX_ARCH])){
+            throw new Exception("ERROR - Task file name doesn't end with Crunz suffix and '.php' or '.arch' file extension");
         }
 
-        $task_file_path = str_replace(['//'], '/', $task_file_path);
-
-
         if( !empty($params["NEW_FILE"]) && $params["NEW_FILE"] == 'Y'){
-
-            if(strpos($task_file_path, $TASK_SUFFIX) === false && strpos($task_file_path, $TASK_SUFFIX_ARCH) === false){
-                throw new Exception("ERROR - Task file name doesn't contains Crunz suffix and '.php' or '.arch' file extension");
-            }
 
             if(file_exists($task_file_path)) throw new Exception('ERROR - Task file already exist');
         }else{
             if(!file_exists($task_file_path)) throw new Exception('ERROR - Task file not exist');
             if(!is_writable($task_file_path)) throw new Exception('ERROR - File not writable');
         }
-
-        $tester_file_name = date("Ymdhis")."_tester";
-        $task_tester_handle = fopen($base_tasks_path."/".$tester_file_name, "w");
-        if($task_tester_handle === false) throw new Exception('ERROR - Error in opening file for syntax check');
 
         if( empty($params["TASK_CONTENT"]) ) throw new Exception("ERROR - No task content submitted");
 
@@ -2455,20 +2445,20 @@ $app->group('/task', function (RouteCollectorProxy $group) {
         }
 
 
-        fwrite($task_tester_handle, $params["TASK_CONTENT"]);
-        fclose($task_tester_handle);
+        //The new content is written and checked in a temporary file, the task is replaced only at the end
+        $temp_path = CrunzUITools::stageFile($task_file_path, $params["TASK_CONTENT"]);
 
-        $file_check_result = exec("php -l \"".$base_tasks_path."/".$tester_file_name."\"");
-        unlink($base_tasks_path."/".$tester_file_name);
-        if(strpos($file_check_result, 'No syntax errors detected in') === false){
-            //Syntax error in file
-            throw new Exception("ERROR - Syntax error in task file");
+        try {
+            $file_check_result = exec("php -l ".escapeshellarg($temp_path));
+            if(strpos($file_check_result, 'No syntax errors detected in') === false){
+                //Syntax error in file
+                throw new Exception("ERROR - Syntax error in task file");
+            }
+
+            CrunzUITools::commitFile($temp_path, $task_file_path);
+        } finally {
+            if(file_exists($temp_path)) unlink($temp_path);
         }
-
-        $task_handle = fopen($task_file_path, "wb");
-        if($task_handle === false) throw new Exception('ERROR - Destination file open error');
-        fwrite($task_handle, $params["TASK_CONTENT"]);
-        fclose($task_handle);
 
         $data["result"] = true;
         $data["result_msg"] = '';
