@@ -90,15 +90,19 @@ sudo chown -R www-data:www-data /var/www/html/crunz-ui
 ```
 
 
-Configuration of crontab (crontab -e) adding crunz-ui service execution scheduling:
+Configuration of the crontab of the Web Server user (www-data), adding crunz-ui service execution scheduling:
+
+```
+sudo crontab -u www-data -e
+```
+
+Add the following line:
 
 ```
 * * * * * cd /var/www/html/crunz-ui && ./crunz-ui.sh
 ```
 
-> :warning: **The user who owns the entry in the crontab must have permissions to write to the crunz-ui folder (ex www-data, root, ..)**
-
-> :warning: **Crunz and Crunz-ui need the ability to set crontab to schedule the regular execution of task management process. Crontab entry owner must be carefully selected: using high permissions level user (ex root) could allow tasks to access sensitive files or perform malicious operations on the entire server file system.**
+> :warning: **Tasks are executed by the owner of the crontab entry. Use the Web Server user (www-data), the same user that owns the crunz-ui folder and that executes the tasks launched from the interface. Never use root: any task, including the ones uploaded from the interface, would have full control of the server.**
 
 
 Identify the IP address of the server and use it to access the application.

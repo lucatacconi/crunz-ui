@@ -117,7 +117,7 @@ It is possible to access the demo area from the following link:
 
 ## Pre-installation safety warnings
 
-> :warning: **Crunz and Crunz-ui need that the operator has the permissions to set up crontab entry to schedule the regular execution of the task management process. Crontab entry owner must be carefully selected: using high permissions level user (ex root) could allow tasks to access sensitive files or perform malicious operations on the entire server file system.**
+> :warning: **Crunz and Crunz-ui need a crontab entry to execute the tasks. Configure it for the Web Server user (ex www-data) and never for root: tasks, including the ones uploaded from the interface, are executed with the permissions of the crontab owner.**
 
 > :warning: **It is very important to change as soon as possible the default password of the Crunz-ui admin user. Leaving the default password could allow malicious users to access the Crunz-ui task manager and load dangerous tasks with the capability to access sensitive files or perform malicious operations on the entire server file system.**
 
@@ -217,7 +217,7 @@ For more advanced configurations, refer to the Crunz manual.
 At this point it is necessary to configure all the users who must be able to access the application.
 Refer to [Accounts configuration](#Accounts-configuration) section to configure users. By default, in the basic configuration, the **admin** user is configured with the temporary password **password**.
 
-Then set an ordinary cron job (a crontab entry) which runs every minute, and delegates the responsibility to Crunz-ui event runner:
+Then set an ordinary cron job (a crontab entry) for the Web Server user (ex `sudo crontab -u www-data -e`) which runs every minute, and delegates the responsibility to Crunz-ui event runner:
 ```
 * * * * * cd /[BASE_CRUNZUI_PATH] && ./crunz-ui.sh
 ```
