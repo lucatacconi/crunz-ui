@@ -8,6 +8,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as RequestHandler;
+use Slim\Exception\HttpForbiddenException;
 
 /**
  * Allows access to a route only to the indicated user types (userType of the JWT token).
@@ -34,12 +35,6 @@ class RequireUserType implements MiddlewareInterface {
             return $handler->handle($request);
         }
 
-        $data = [];
-        $data["status"] = "Authorization error";
-        $data["message"] = "You are not allowed to perform this operation";
-
-        $response = new \Slim\Psr7\Response(403);
-        $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
-        return $response->withHeader("Content-Type", "application/json");
+        throw new HttpForbiddenException($request, "ERROR - User not allowed to perform this operation");
     }
 }

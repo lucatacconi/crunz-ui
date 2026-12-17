@@ -3,6 +3,7 @@
 use DI\Container;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
+use Slim\Exception\HttpException;
 use Slim\Factory\AppFactory;
 use Slim\Routing\RouteCollectorProxy;
 
@@ -107,13 +108,16 @@ $customErrorHandler = function (
     ?LoggerInterface $logger = null
 ) use ($app) {
 
+    //Slim HTTP exceptions (403, 404, 405...) keep their own status code, all the others are 500
+    $http_status = $exception instanceof HttpException ? $exception->getCode() : 500;
+
     $data = [];
-    $data["status"] = "Engine error";
+    $data["status"] = $http_status == 403 ? "Authorization error" : "Engine error";
     $data["message"] = $exception->getMessage();
 
     $response = $app->getResponseFactory()->createResponse();
     $response->getBody()->write(json_encode($data, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
-    return $response->withStatus(500)
+    return $response->withStatus($http_status)
                     ->withHeader("Content-Type", "application/json");
 };
 
