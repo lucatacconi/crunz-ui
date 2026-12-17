@@ -1,5 +1,9 @@
 # prevent listing of directory contents
-Options -Indexes
+Options -Indexes +FollowSymLinks
+
+#Only the folders needed by the browser can be accessed, everything else is forbidden (.git, config, vendor, ...)
+RewriteEngine On
+RewriteRule !^(index\.php|(app|assets|public|routes)(/.*)?)?$ - [F]
 
 #Set master permission
 Order Allow,Deny

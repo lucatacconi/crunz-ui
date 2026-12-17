@@ -48,6 +48,9 @@ ServerSignature Off
 
 RewriteRule .* - [env=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+#Only index.php can be called directly
+RewriteRule ^(api|classes)(/|$) - [F]
+
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule . index.php [L]
