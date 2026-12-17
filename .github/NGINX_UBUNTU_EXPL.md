@@ -34,7 +34,7 @@ sudo apt-get install nginx php-fpm php-curl zip unzip php-zip
 
 Check your nginx installation and the installed version:
 ```
-sudo systemctl status php8.1-fpm
+sudo systemctl status php8.3-fpm
 ```
 
 Editing to php configuration file /etc/php/8.X/fpm/php.ini and /etc/php/8.X/cli/php.ini to set timezone and to increase the maximum execution time of the scripts. To select the correct maximum execution time, consider the time required to execute the longest task you want to schedule.
@@ -45,36 +45,56 @@ sudo vi /etc/php/8.3/cli/php.ini
 
 Modify the nginx site-available defaul configuration file to allow php execution and to set the crunz-ui directory:
 ```
-vi /etc/nginx/sites-available/default
+sudo vi /etc/nginx/sites-available/default
 ```
 
 Add index.php to the index line:
 ```
 index index.php index.html index.htm index.nginx-debian.html;
 ```
-Deny access to Apache's .htaccess files:
+
+Configure the access to Crunz-ui. Only the folders needed by the browser can be accessed, everything else (configuration, users, tasks, logs, ...) is forbidden. Add the following lines inside the **server { ... }** block, before its closing brace, replacing **php8.3-fpm** with the PHP version installed on your server:
 ```
-location ~ /\.ht {
-    deny all;
+location = /crunz-ui {
+    return 302 /crunz-ui/public/index.php;
+}
+
+location ^~ /crunz-ui/ {
+
+    location = /crunz-ui/ {
+        return 302 /crunz-ui/public/index.php;
+    }
+
+    location ^~ /crunz-ui/app/ { }
+    location ^~ /crunz-ui/assets/ { }
+
+    location = /crunz-ui/public/index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/crunz-ui/public/index.php;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    location ^~ /crunz-ui/routes/ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/crunz-ui/routes/index.php;
+        fastcgi_param SCRIPT_NAME /crunz-ui/routes/index.php;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+    }
+
+    return 403;
 }
 ```
 
-Enable route management for apis (Add at the end of the file):
+> :warning: **Nginx ignores the .htaccess files: without these rules the configuration files, including the users' passwords, can be downloaded by anyone.**
+
+Check the configuration and activate it:
 ```
-location /crunz-ui/routes {
-        alias /var/www/html/crunz-ui/routes;
-        try_files $uri $uri/ @crunz-ui-routes;
+sudo nginx -t && sudo systemctl reload nginx
+```
 
-        location ~ \.php$ {
-                include snippets/fastcgi-php.conf;
-                fastcgi_param SCRIPT_FILENAME $request_filename;
-                fastcgi_pass unix:/var/run/php/php8.1-fpm.sock;
-        }
-}
-
-location @crunz-ui-routes {
-            rewrite /crunz-ui/routes/(.*)$ /crunz-ui/routes/index.php?/$1 last;
-}
+Once the installation is complete, check that the following command returns 403:
+```
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost/crunz-ui/config/accounts.json
 ```
 
 Installation of composer
