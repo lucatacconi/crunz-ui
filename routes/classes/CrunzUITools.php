@@ -148,4 +148,24 @@ class CrunzUITools{
             throw new \Exception("ERROR - Error moving file, the original has not been modified");
         }
     }
+
+    /**
+     * Saves a file: the previous one is replaced only when the new one is complete.
+     * The optional check receives the path of the temporary file and throws an exception to refuse it.
+     */
+    public static function saveFile(string $file, string $content, ?callable $check = null): void {
+
+        //If the file is a link, the linked file is saved
+        $file = realpath($file) ?: $file;
+
+        $temp_path = self::stageFile($file, $content);
+
+        try {
+            if($check !== null) $check($temp_path);
+
+            self::commitFile($temp_path, $file);
+        } finally {
+            if(file_exists($temp_path)) unlink($temp_path);
+        }
+    }
 }

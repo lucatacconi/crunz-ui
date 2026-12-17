@@ -2446,19 +2446,13 @@ $app->group('/task', function (RouteCollectorProxy $group) {
 
 
         //The new content is written and checked in a temporary file, the task is replaced only at the end
-        $temp_path = CrunzUITools::stageFile($task_file_path, $params["TASK_CONTENT"]);
-
-        try {
+        CrunzUITools::saveFile($task_file_path, $params["TASK_CONTENT"], function(string $temp_path) {
             $file_check_result = exec("php -l ".escapeshellarg($temp_path));
             if(strpos($file_check_result, 'No syntax errors detected in') === false){
                 //Syntax error in file
                 throw new Exception("ERROR - Syntax error in task file");
             }
-
-            CrunzUITools::commitFile($temp_path, $task_file_path);
-        } finally {
-            if(file_exists($temp_path)) unlink($temp_path);
-        }
+        });
 
         $data["result"] = true;
         $data["result_msg"] = '';

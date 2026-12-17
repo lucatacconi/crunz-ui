@@ -10,6 +10,7 @@ use Tuupola\Base62;
 
 use Symfony\Component\Yaml\Yaml;
 use CrunzUI\Tools\RequireUserType;
+use CrunzUI\Tools\CrunzUITools;
 
 $app->group('/environment', function (RouteCollectorProxy $group) {
 
@@ -119,11 +120,7 @@ $app->group('/environment', function (RouteCollectorProxy $group) {
         if(empty($crunz_config_content)) throw new Exception("ERROR - Crunz configuration empty");
 
 
-        $crunz_config_handle = fopen($crunz_config_path, "w");
-        if($crunz_config_handle === false) throw new Exception('ERROR - Error in opening config file');
-
-        fwrite($crunz_config_handle, $crunz_config_content);
-        fclose($crunz_config_handle);
+        CrunzUITools::saveFile($crunz_config_path, $crunz_config_content);
 
 
         $data["result"] = true;
@@ -201,11 +198,7 @@ $app->group('/environment', function (RouteCollectorProxy $group) {
         if(empty($users_config_content)) throw new Exception("ERROR - Users configuration empty");
 
 
-        $crunz_config_handle = fopen($users_config_path, "w");
-        if($crunz_config_handle === false) throw new Exception('ERROR - Users in opening config file');
-
-        fwrite($crunz_config_handle, $users_config_content);
-        fclose($crunz_config_handle);
+        CrunzUITools::saveFile($users_config_path, $users_config_content);
 
 
         $data["result"] = true;
