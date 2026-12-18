@@ -465,13 +465,13 @@ $app->group('/task', function (RouteCollectorProxy $group) {
 
                 $row["active"] = true;
                 if(!empty($row["life_datetime_from"])){
-                    if(empty($row["life_datetime_from"]) > date('Y-m-d H:i:s')){
+                    if($row["life_datetime_from"] > date('Y-m-d H:i:s')){
                         $row["active"] = false;
                     }
                 }
 
                 if(!empty($row["life_datetime_to"])){
-                    if(empty($row["life_datetime_to"]) < date('Y-m-d H:i:s')){
+                    if($row["life_datetime_to"] < date('Y-m-d H:i:s')){
                         $row["active"] = false;
                     }
                 }
@@ -1835,13 +1835,13 @@ $app->group('/task', function (RouteCollectorProxy $group) {
 
                 $row["active"] = true;
                 if(!empty($row["life_datetime_from"])){
-                    if(empty($row["life_datetime_from"]) > date('Y-m-d H:i:s')){
+                    if($row["life_datetime_from"] > date('Y-m-d H:i:s')){
                         $row["active"] = false;
                     }
                 }
 
                 if(!empty($row["life_datetime_to"])){
-                    if(empty($row["life_datetime_to"]) < date('Y-m-d H:i:s')){
+                    if($row["life_datetime_to"] < date('Y-m-d H:i:s')){
                         $row["active"] = false;
                     }
                 }
